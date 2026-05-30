@@ -1,0 +1,15 @@
+{
+  "name": "creator-rag-chatbot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MERN RAG chatbot for comparing YouTube and Instagram Reel performance.",
+  "scripts": {
+    "dev": "concurrently \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "backend": "npm --prefix backend run dev",
+    "frontend": "npm --prefix frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

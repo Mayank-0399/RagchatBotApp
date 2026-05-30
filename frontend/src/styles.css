@@ -1,0 +1,253 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f5f7fb;
+  color: #16202a;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+main {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+.topbar p {
+  margin-top: 6px;
+  color: #5f6b7a;
+}
+
+.topbar button,
+form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f7a5a;
+  color: white;
+  min-height: 44px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cfd7e3;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: white;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.95fr) minmax(420px, 1.05fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.videos {
+  display: grid;
+  gap: 12px;
+}
+
+.video-card,
+.chat {
+  border: 1px solid #d8e0ea;
+  border-radius: 8px;
+  background: white;
+}
+
+.video-card {
+  padding: 16px;
+}
+
+.video-card.empty {
+  min-height: 220px;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  color: #617184;
+  text-align: center;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #667085;
+  text-transform: capitalize;
+}
+
+.video-card h2 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stat {
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+.stat span {
+  display: block;
+  color: #6b7788;
+  font-size: 12px;
+}
+
+.stat strong {
+  display: block;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.tags span,
+.suggestions button {
+  border: 1px solid #d7e0eb;
+  border-radius: 8px;
+  background: #f9fbfe;
+  color: #25313f;
+}
+
+.tags span {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.chat {
+  min-height: 680px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.suggestions button {
+  min-height: 34px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.messages {
+  padding: 14px;
+  overflow: auto;
+}
+
+article {
+  width: fit-content;
+  max-width: 88%;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+article.user {
+  margin-left: auto;
+  background: #dff3ea;
+}
+
+article.assistant {
+  background: #f1f4f8;
+}
+
+article small {
+  display: block;
+  margin-top: 8px;
+  color: #64748b;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+form button {
+  padding: 0;
+}
+
+@media (max-width: 920px) {
+  main {
+    padding: 16px;
+  }
+
+  .topbar,
+  .inputs,
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    display: grid;
+  }
+}
