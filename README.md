@@ -1,95 +1,125 @@
 # Creator RAG Chatbot
-Day 1 build for a MERN-based RAG chatbot that compares one YouTube video and one Instagram Reel. The end product will ingest live metadata and transcripts, chunk and embed the transcripts, store them in a vector DB, and stream cited answers through a chat UI with memory.
 
-## Day 1 
+This is a MERN RAG chatbot for comparing one YouTube video against one Instagram Reel. The goal is simple: paste two URLs, pull the useful creator/video data, calculate engagement, store transcript chunks in a vector DB, and let a creator ask questions with streamed, cited answers.
 
+I am building this in days, not pretending the whole production system appeared in one commit.
 
-- Created the MERN scaffold: React/Vite frontend, Express/Node backend, MongoDB models.
-- Added LangChain-based RAG service boundaries using `ChatOpenAI`, OpenAI embeddings, and Qdrant.
-- Added dynamic ingestion routes for YouTube and Instagram Reel URLs.
-- Added engagement rate calculation: `(likes + comments) / views * 100`.
-- Added transcript chunking, embedding, and Qdrant upsert with `video_id` tags.
-- Added streaming chat endpoint over Server-Sent Events.
-- Added memory persistence in MongoDB.
-- Added side-by-side video cards plus chat panel.
-- Added `.env.example` and this README.
+## Where It Stands Now
 
+Day 1 got the basic app running: React/Vite frontend, Express backend, MongoDB models, Qdrant vector storage, LangChain chat flow, ingestion routes, streaming responses, and a side-by-side UI.
 
+Day 2 is now focused on reliability and cost:
 
+- Switched the chat model from OpenAI to DeepSeek because OpenAI credits are exhausted.
+- Removed OpenAI embeddings from the runtime path.
+- Added local zero-cost embeddings so ingestion and retrieval can still work without paid embedding APIs.
+- Added transcript fallback handling for YouTube when captions are missing.
+- Added transcript fallback handling for Instagram when the provider gives caption text but no transcript.
+- Added `transcriptSource` and `ingestionWarnings` to saved video records, so the UI can show whether an answer is based on captions, provider transcript, caption fallback, or weak fallback text.
+- Changed the default Qdrant collection to `creator_video_chunks_local` because local embeddings use a different vector size than OpenAI embeddings.
+- Updated the UI to show transcript source/warnings on each video card.
 
+That is enough for Day 2. The remaining work should be quality hardening, evaluation, scale controls, and the final Loom/demo pass.
 
-## Tech Stack Used
+## Five-Day Build Plan
 
-### Frontend: React with Vite
-React is fast enough for a streaming chat interface and Vite keeps local development simple. Next.js is strong for production apps with routing, SSR, and app-level auth, but this assignment needs a low-latency tool UI more than SEO or server-rendered pages. Vite reduces moving parts for Day 1 and is cheaper to host as static assets.
-### Backend: Node.js and Express
+Day 1 was the foundation: app scaffold, backend routes, Mongo models, LangChain service, Qdrant writes, streaming chat, and a working UI.
 
-This keeps the project in the MERN stack as requested. FastAPI is excellent for Python-first AI apps and has stronger native access to some transcript tooling, but using Node avoids splitting the team across two languages. LangChain JS is mature enough for this workflow.
+Day 2 is the boring but important part: provider fallbacks, cheaper model setup, and making missing transcript data visible instead of silently lying to the user.
 
-### Database: MongoDB
+Day 3 should improve answer quality. I would tune prompts, make citation formatting cleaner, add hook-specific parsing for the first five seconds, and add tests around engagement rate, chunk tagging, fallback behavior, and streamed chat parsing.
 
-MongoDB stores video metadata, normalized metrics, transcripts, and chat memory. It fits the flexible shape of social metadata because YouTube and Instagram do not return identical fields. PostgreSQL is stronger for relational analytics, but MongoDB is faster to iterate with for MERN and flexible provider payloads.
+Day 4 should be scale work. Add caching by platform video ID, background ingestion jobs, rate limits, token/cost logging, Mongo indexes, and a cleaner deployment setup.
 
-### Vector DB: Qdrant
+Day 5 should be the submission pass: deploy it, run two real URLs end to end, record Loom, clean commits, and write the final GitHub README like a real product handoff.
 
-Qdrant is the best Day 1 choice because it runs locally, has a clean hosted path, supports metadata filtering, and avoids Pinecone cost before the app has traffic. Pinecone is excellent when fully managed scale is the priority. pgvector is good when the team wants one database, but separating vector search from Mongo keeps retrieval performance easier to scale.
+## Tech Choices
 
-### Orchestration: LangChain
+### MERN
 
-LangChain is used for chunking, embeddings, and LLM orchestration. LangGraph may become useful on Day 3 or Day 4 if the app needs a multi-step agent workflow with durable state. For Day 1, LangChain is lighter and gets the RAG loop working faster.
+I stayed with MERN because the assignment asked for it and because it keeps the app in one language. FastAPI would be very comfortable for AI/transcription work, but it would split the stack. For this kind of assignment, a clean Node backend is easier to review and faster to run locally.
 
-### Embeddings: `text-embedding-3-small`
+### React + Vite
 
-This is the cost-conscious default. It is cheap, fast, and strong enough for transcript retrieval. Higher-end embeddings can improve quality, but for 1000 creators a day, the smaller model is the better starting point.
+Next.js is great when routing, SSR, auth, and server components matter. Here, the first screen is the product: two video cards and a chat panel. Vite is lighter and gets out of the way.
 
+### Express
 
+Express is plain, boring, and good here. The backend needs JSON routes, SSE streaming, provider calls, and database writes. It does not need a heavy framework yet.
 
-## Cost and Scale Reasoning
+### MongoDB
 
-For 1000 creators a day, assume each creator compares two videos. The cheapest high-quality path is:
+Video metadata from YouTube and Instagram is not perfectly symmetrical. MongoDB handles that nicely while still letting us index `runId`, `videoId`, and platform IDs later for caching.
 
-- Ingest each unique video once and cache by platform video ID.
-- Store normalized metadata in MongoDB.
-- Embed transcript chunks once and reuse them for every chat turn.
-- Use Qdrant metadata filters by `runId` and `videoId`.
-- Stream answers from a lower-cost model by default.
-- Upgrade only difficult or paid-tier questions to a larger model.
+### Qdrant
 
-The main cost risk is not chat. It is repeated ingestion, transcription, and embedding. Caching and deduplication matter more than shaving a few tokens from prompts. If transcript APIs fail and Whisper is needed often, batching audio transcription jobs becomes the next optimization.
+Qdrant is cheap to run locally, easy to move to a hosted setup, and supports metadata filters. Pinecone is a good managed option later, but Qdrant is better for Day 1/Day 2 because it avoids early platform cost.
+
+### LangChain
+
+LangChain is used for the RAG orchestration pieces. LangGraph may be useful later if ingestion becomes a multi-step durable workflow, but for now LangChain is enough and keeps the code readable.
+
+### DeepSeek
+
+The chat model now uses DeepSeek through LangChain's OpenAI-compatible chat client. This keeps the code close to the normal LangChain flow while avoiding OpenAI API usage.
+
+### Local Embeddings
+
+Because the OpenAI key is exhausted, embeddings are now local and free. The current implementation is deterministic lexical hashing: not as semantically strong as BGE, E5, Cohere, or OpenAI embeddings, but good enough for a Day 2 no-cost demo and it keeps the full RAG pipeline alive.
+
+For production, I would move to BGE/E5 hosted behind a small embedding service, or use a paid embedding API if quality matters more than infra simplicity. The current local embedding path is the lowest-cost option, not the highest-quality option.
+
+## Cost and Scale Thinking
+
+For 1000 creators a day, the expensive part is not just the LLM answer. It is repeated ingestion, transcription, and embedding.
+
+The cheapest sane architecture is:
+
+- Cache every video by platform ID.
+- Never re-transcribe or re-embed a video that was already processed.
+- Store metadata and chat memory in MongoDB.
+- Store transcript chunks in Qdrant with `runId`, `videoId`, and platform metadata.
+- Use DeepSeek or another low-cost model for normal answers.
+- Only use a stronger model for premium/deeper analysis.
+- Run transcript fallback jobs in the background instead of blocking the UI forever.
+
+The current Day 2 setup is low-cost because DeepSeek handles chat and local embeddings cost nothing. The quality tradeoff is retrieval: local lexical embeddings are weaker than real semantic embeddings. If this were going to production tomorrow, I would use BGE/E5 or another cheap embedding model instead of the current fallback.
 
 ## Local Setup
 
 ```bash
 npm run install:all
-cp .env.example .env
+copy .env.example .env
 npm run dev
 ```
 
-MongoDB and Qdrant need to be running locally or replaced with hosted URLs in `.env`.
-
-Example Qdrant local run:
+Run MongoDB and Qdrant locally, or point the env vars to hosted instances.
 
 ```bash
 docker run -p 6333:6333 qdrant/qdrant
 ```
 
-## Environment Variables
+## Environment
 
 ```bash
-OPENAI_API_KEY=
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
+DEEPSEEK_MODEL=deepseek-chat
 MONGODB_URI=mongodb://127.0.0.1:27017/creator_rag
 QDRANT_URL=http://127.0.0.1:6333
 QDRANT_API_KEY=
-QDRANT_COLLECTION=creator_video_chunks
+QDRANT_COLLECTION=creator_video_chunks_local
+EMBEDDING_PROVIDER=local
+EMBEDDING_DIMENSIONS=384
 YOUTUBE_API_KEY=
 APIFY_TOKEN=
 PORT=8080
 CLIENT_ORIGIN=http://localhost:5173
 ```
 
-## API
+## API Shape
 
-### Ingest Videos
+Ingest:
 
 ```http
 POST /api/videos/ingest
@@ -101,9 +131,7 @@ Content-Type: application/json
 }
 ```
 
-Returns a `runId` and both normalized video documents.
-
-### Stream Chat
+Chat:
 
 ```http
 POST /api/chat/stream
@@ -115,11 +143,13 @@ Content-Type: application/json
 }
 ```
 
-Returns Server-Sent Events with streamed answer tokens and final citations.
+The chat route streams Server-Sent Events and returns citations at the end.
 
-## Known Day 1 Gaps
+## Still Not Done
 
-- Instagram transcript access depends on the provider response. Day 2 adds fallback transcription.
-- YouTube captions can be unavailable. Day 2 adds `yt-dlp` plus Whisper fallback.
-- No auth, queues, deployment config, or automated tests yet.
-- No Loom yet because the requested scope for today is Day 1 only.
+- No Loom yet.
+- No production deployment yet.
+- No background queue yet.
+- No auth or rate limits yet.
+- No automated tests yet.
+- Instagram still depends on the provider returning enough data. Day 2 records fallbacks honestly, but Day 3/Day 4 should improve transcription reliability with a proper audio fallback.

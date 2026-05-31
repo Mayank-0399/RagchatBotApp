@@ -49,6 +49,10 @@ function VideoCard({ video }) {
         <Stat label="Duration" value={`${video.durationSeconds || 0}s`} />
       </div>
       <div className="tags">{(video.hashtags || []).slice(0, 8).map((tag) => <span key={tag}>{tag}</span>)}</div>
+      <div className="source-note">
+        <span>Transcript: {video.transcriptSource || 'unknown'}</span>
+        {!!video.ingestionWarnings?.length && <small>{video.ingestionWarnings[0]}</small>}
+      </div>
     </section>
   );
 }

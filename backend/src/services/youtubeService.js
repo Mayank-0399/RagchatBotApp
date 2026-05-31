@@ -22,6 +22,31 @@ function hashtagsFrom(text = '') {
   return [...new Set((text.match(/#[\w]+/g) || []).map((tag) => tag.toLowerCase()))];
 }
 
+async function getTranscriptWithFallback(externalId, snippet) {
+  const warnings = [];
+  const description = snippet.description || '';
+
+  try {
+    const transcriptItems = await YoutubeTranscript.fetchTranscript(externalId);
+    const transcript = transcriptItems.map((line) => line.text).join(' ').trim();
+    if (transcript) {
+      return { transcript, transcriptSource: 'youtube-captions', ingestionWarnings: warnings };
+    }
+    warnings.push('YouTube captions returned no text.');
+  } catch (error) {
+    warnings.push(`YouTube captions unavailable: ${error.message}`);
+  }
+
+  const fallbackText = [snippet.title, description].filter(Boolean).join('\n\n').trim();
+  return {
+    transcript: fallbackText,
+    transcriptSource: fallbackText ? 'youtube-title-description' : 'missing',
+    ingestionWarnings: fallbackText
+      ? warnings
+      : [...warnings, 'No transcript fallback text was available from title or description.']
+  };
+}
+
 export async function fetchYouTubeVideo(url) {
   requireEnv('YOUTUBE_API_KEY', env.YOUTUBE_API_KEY);
 
@@ -48,13 +73,11 @@ export async function fetchYouTubeVideo(url) {
     }
   });
 
-  const transcriptItems = await YoutubeTranscript.fetchTranscript(externalId);
-  const transcript = transcriptItems.map((line) => line.text).join(' ');
-
   const views = Number(item.statistics.viewCount || 0);
   const likes = Number(item.statistics.likeCount || 0);
   const comments = Number(item.statistics.commentCount || 0);
   const description = item.snippet.description || '';
+  const transcriptResult = await getTranscriptWithFallback(externalId, item.snippet);
 
   return {
     platform: 'youtube',
@@ -72,6 +95,6 @@ export async function fetchYouTubeVideo(url) {
       comments,
       engagementRate: engagementRate({ likes, comments, views })
     },
-    transcript
+    ...transcriptResult
   };
 }

@@ -26,7 +26,7 @@ function formatChunks(chunks) {
 }
 
 export async function answerQuestion({ runId, question, onToken }) {
-  requireEnv('OPENAI_API_KEY', env.OPENAI_API_KEY);
+  requireEnv('DEEPSEEK_API_KEY', env.DEEPSEEK_API_KEY);
 
   const [videos, memory, chunks] = await Promise.all([
     Video.find({ runId }).sort({ videoId: 1 }).lean(),
@@ -39,10 +39,13 @@ export async function answerQuestion({ runId, question, onToken }) {
   }
 
   const model = new ChatOpenAI({
-    apiKey: env.OPENAI_API_KEY,
-    model: 'gpt-4o-mini',
+    apiKey: env.DEEPSEEK_API_KEY,
+    model: env.DEEPSEEK_MODEL,
     temperature: 0.2,
-    streaming: true
+    streaming: true,
+    configuration: {
+      baseURL: env.DEEPSEEK_BASE_URL
+    }
   });
 
   const messages = [

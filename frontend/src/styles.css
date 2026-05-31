@@ -173,6 +173,18 @@ input {
   font-size: 12px;
 }
 
+.source-note {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  color: #627184;
+  font-size: 12px;
+}
+
+.source-note small {
+  color: #8a5b14;
+}
+
 .chat {
   min-height: 680px;
   display: grid;

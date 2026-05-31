@@ -6,6 +6,31 @@ function hashtagsFrom(text = '') {
   return [...new Set((text.match(/#[\w]+/g) || []).map((tag) => tag.toLowerCase()))];
 }
 
+function getTranscriptWithFallback(item, caption) {
+  const transcript = (item.transcript || item.videoTranscript || '').trim();
+  if (transcript) {
+    return {
+      transcript,
+      transcriptSource: item.transcript ? 'instagram-provider-transcript' : 'instagram-provider-videoTranscript',
+      ingestionWarnings: []
+    };
+  }
+
+  if (caption.trim()) {
+    return {
+      transcript: caption.trim(),
+      transcriptSource: 'instagram-caption',
+      ingestionWarnings: ['Instagram transcript was missing, so caption text was used for retrieval.']
+    };
+  }
+
+  return {
+    transcript: '',
+    transcriptSource: 'missing',
+    ingestionWarnings: ['Instagram transcript and caption were both missing.']
+  };
+}
+
 export async function fetchInstagramReel(url) {
   requireEnv('APIFY_TOKEN', env.APIFY_TOKEN);
 
@@ -26,6 +51,7 @@ export async function fetchInstagramReel(url) {
   const views = Number(item.videoPlayCount || item.videoViewCount || item.playCount || 0);
   const likes = Number(item.likesCount || item.likeCount || 0);
   const comments = Number(item.commentsCount || item.commentCount || 0);
+  const transcriptResult = getTranscriptWithFallback(item, caption);
 
   return {
     platform: 'instagram',
@@ -43,6 +69,6 @@ export async function fetchInstagramReel(url) {
       comments,
       engagementRate: engagementRate({ likes, comments, views })
     },
-    transcript: item.transcript || item.videoTranscript || caption
+    ...transcriptResult
   };
 }

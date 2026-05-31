@@ -24,6 +24,8 @@ const videoSchema = new mongoose.Schema(
     uploadDate: Date,
     durationSeconds: Number,
     metrics: metricSchema,
+    transcriptSource: { type: String, default: 'unknown' },
+    ingestionWarnings: [String],
     transcript: { type: String, default: '' }
   },
   { timestamps: true }
