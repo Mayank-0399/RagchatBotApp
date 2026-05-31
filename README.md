@@ -2,7 +2,6 @@
 
 This is a MERN RAG chatbot for comparing one YouTube video against one Instagram Reel. The goal is simple: paste two URLs, pull the useful creator/video data, calculate engagement, store transcript chunks in a vector DB, and let a creator ask questions with streamed, cited answers.
 
-I am building this in days, not pretending the whole production system appeared in one commit.
 
 ## Where It Stands Now
 
