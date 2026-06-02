@@ -1,124 +1,120 @@
 # Creator RAG Chatbot
 
-This repo is a MERN RAG chatbot for comparing a YouTube video with an Instagram Reel. The user enters two URLs, the backend pulls metadata and transcript text, calculates engagement rate, chunks and embeds the transcript, stores the chunks in Qdrant, and gives answers back through a chat UI with memory and citations.
+basically this is a MERN RAG chatbot for comparing YouTube videos with Instagram Reels. you throw two URLs at it, it grabs metadata and transcript text, figures out engagement rate, chunks up the transcript, stores it in Qdrant, and then answers questions through a chat UI with memory and citations.
 
 
-## What The App Does
+## What it does
 
-The app takes:
+you feed it:
 - one YouTube video URL
 - one Instagram Reel URL
 
-It returns:
+you get back:
 
 - title
-- creator
-- follower/subscriber count when the provider exposes it
-- views
-- likes
-- comments
-- upload date
-- duration
+- creator name
+- follower/subscriber count (if available)
+- views, likes, comments
+- upload date & duration
 - hashtags
-- transcript source
-- ingestion warnings
+- transcript source & warnings
 - engagement rate: `(likes + comments) / views * 100`
 
-Then it lets a creator ask questions like:
+then you can ask it stuff like:
 
-- Why did Video A get more engagement than Video B?
-- What's the engagement rate of each?
-- Compare the hooks in the first 5 seconds.
-- Who's the creator of Video B and what's their follower count?
-- Suggest improvements for B based on what worked in A.
+- Why did Video A do better than B?
+- whats the engagement rate for each?
+- Compare the first 5 seconds of both
+- Who's the creator of Video B?
+- What can B improve based on A?
 
-Answers stream through Server-Sent Events. Transcript-based claims cite chunks like `[A:chunk-0]`; metric claims are instructed to cite metadata like `[metadata:A]`.
+answers come back as streams. transcript stuff gets cited like `[A:chunk-0]` and metrics get cited like `[metadata:A]`.
 
-## Current State
+## how it was built
 
-Day 1 was the base build: React/Vite frontend, Express backend, Mongo models, Qdrant storage, LangChain RAG service, dynamic ingestion routes, SSE chat, and the side-by-side UI.
+Day 1: got the basics working - React/Vite frontend, Express backend, Mongo, Qdrant, LangChain for RAG, SSE for chat, side-by-side UI.
 
-Day 2 moved the app away from OpenAI because the OpenAI key was exhausted. Chat now uses DeepSeek through LangChain's OpenAI-compatible client. Embeddings use a local deterministic embedding fallback so the RAG path still works without paid embedding calls. I also added transcript fallbacks and made transcript quality visible in the UI.
+Day 2: added transcript fallbacks and made it so you can see transcript quality in the UI. using Gemini for chat now cuz free credits lol.
 
-Day 3 improved answer quality. The backend now extracts a first-five-seconds hook when timed transcript segments exist, falls back to the opening transcript words when they do not, sends hook context into the RAG prompt, and logs warnings when transcript quality is weak. I also added focused backend tests for engagement math, local embeddings, and hook extraction.
+Day 3: made answers better. now it grabs the first 5 sec hook from transcripts if available, falls back to opening words if not. added hook context to the prompt and warnings if transcript is bad. also added some tests for the engagement math and embeddings.
 
-Day 4 added scale controls: cached video assets, request rate limits, usage logging, token estimation, a Qdrant collection split for local embeddings, and Docker Compose for MongoDB + Qdrant.
+Day 4: scaling stuff - caching video assets, rate limits, usage logging, token counting, Qdrant collections for local embeddings, and Docker Compose setup.
 
-Day 5 added the final handoff material: this README, a Loom demo script, and a submission checklist with the commit flow.
+Day 5: finished up - wrote this README, demo script, submission checklist stuff.
 
 ## Tech Stack
 
 ### Frontend
 
-React with Vite. I picked Vite instead of Next.js because this is a tool UI, not a content site. The first screen needs to be the actual product: two video cards and a chat panel. Vite keeps the build light and easy to run.
+React with Vite. i chose Vite over Next.js cuz this is a tool, not a blog. you want the actual product on the first load - two video cards + chat panel. Vite keeps everything lightweight and simple.
 
 ### Backend
 
-Node.js with Express. This keeps the project in the MERN lane. FastAPI would also be good for AI work, especially if Whisper transcription becomes a Python-heavy pipeline, but one-language full stack is cleaner for this assignment.
+Node.js with Express. keeps it all in the MERN stack which is nice. FastAPI would probably be better for heavy ML stuff but honestly one language for the whole thing is cleaner.
 
 ### Database
 
-MongoDB stores normalized video runs, cached video assets, chat memory, and usage logs. Social video metadata is uneven across platforms, so Mongo's flexible documents fit better than forcing everything into rigid relational tables this early.
+MongoDB for storing video runs, cached videos, chat history, and usage logs. social media metadata is messy across platforms so Mongo's flexible docs work better than rigid SQL tables for this.
 
 ### Vector DB
 
-Qdrant stores transcript chunks with payload filters like `runId`, `videoId`, `chunkIndex`, and `source`. Qdrant is cheap locally, easy to run with Docker, and can move to hosted Qdrant later. Pinecone is still a strong managed choice, but Qdrant is better for a low-cost demo and early scale testing.
+Qdrant stores transcript chunks with filters. its cheap to run locally with Docker and pretty easy. can move to hosted Qdrant later if needed. Pinecone is another option but Qdrant is better for a cheap demo.
 
-### RAG / Orchestration
+### RAG stuff
 
-LangChain is used for text splitting and chat orchestration. LangGraph would make sense if ingestion becomes a durable multi-step workflow with queues, retries, and human review, but LangChain is enough for the current RAG loop.
+LangChain for text splitting and chat. LangGraph would be overkill rn but maybe later if we need complex workflows.
 
 ### LLM
 
-Gemini is used for chat because it is cheaper for this setup and works really well as they gave me free credits
+Gemini 2.5 Flash for chat - fast, good quality, and free credits so win win.
+
 ### Embeddings
 
-Right now embeddings are local deterministic lexical embeddings. That means zero API cost and no OpenAI dependency. The tradeoff is retrieval quality: this is not as semantically strong as BGE, E5, Cohere, or OpenAI embeddings.
+local embeddings rn so zero API cost. tradeoff is they're not as good as real semantic models like BGE or OpenAI, but good enough for a free demo. for production we'd switch to BGE/E5 or self-host.
 
-For production, I would replace the local fallback with BGE/E5 or another real semantic embedding model. If budget matters more than infra simplicity, self-hosting BGE/E5 is the better long-term path. If speed of operations matters more, a managed embedding API is easier.
+## Cost & Scaling
 
-## Cost And Scale Reasoning
+ok so if we have like 1000 creators per day comparing 2 videos each, thats 2000 URLs daily. the killer mistake would be processing the same videos over and over.
 
-For 1000 creators per day, assume each creator compares two videos. That is 2000 video URLs per day before caching.
+so the app caches by video ID/URL so if someone checks the same video twice we just reuse the data. same idea applies to transcripts, audio files, embeddings - cache everything once and reuse.
 
-The expensive mistake would be re-processing the same videos again and again. The app now caches video assets by platform/source key, so repeated demos or repeated creator analyses can reuse the same normalized payload. The same idea should be extended in production to cache transcripts, audio downloads, embeddings, and provider responses.
+the cheapest way to do this:
 
-The lowest-cost practical architecture is:
-
-- cache by platform video ID or stable URL key
+- cache by video ID or stable URL
 - fetch metadata once
 - transcribe once
 - embed once
-- store transcript chunks in Qdrant
-- store metadata/chat memory in MongoDB
-- stream answers with a low-cost model by default
-- only upgrade to a stronger model for premium analysis
-- run retries/transcription fallbacks in a background queue
+- dump chunks in Qdrant
+- store metadata/chat in MongoDB
+- use a cheap model by default
+- upgrade to a better model for premium stuff
+- handle retries and fallbacks in background
 
-Gemini is the perfect thing for this because it just helps 
+Gemini works great for this - good balance between cost, speed, and quality. 
 
-## Setup
+## Getting Started
 
-Install everything:
+install everything:
 
 ```bash
 npm run install:all
 ```
 
-Create your env file:
+copy the env file:
 
 ```bash
 copy .env.example .env
 ```
 
-Start MongoDB and Qdrant:
-you can use mongoAtlas connection string and Qdrant api key from their platform make sure to use gemini model (if using) greater than 1.5 flash as only this will run because google has closed the support for models till 1.5 flash
+start MongoDB and Qdrant:
+
+You can use MongoDB Atlas and Qdrant cloud for production. for local dev:
 
 ```bash
 docker compose up -d
 ```
 
-Run the app:
+run it:
 
 ```bash
 npm run dev
@@ -130,9 +126,10 @@ Backend: `http://localhost:8080`
 ## Environment Variables
 
 ```bash
-DEEPSEEK_API_KEY=
-DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
-DEEPSEEK_MODEL=deepseek-chat
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2-5-flash
+GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
 MONGODB_URI=mongodb://127.0.0.1:27017/creator_rag
 QDRANT_URL=http://127.0.0.1:6333
 QDRANT_API_KEY=
@@ -148,11 +145,11 @@ CHAT_RATE_LIMIT_PER_MINUTE=20
 INGEST_RATE_LIMIT_PER_MINUTE=4
 ```
 
-You will need a YouTube Data API key and an Apify token for the current provider path.
+you need a YouTube API key and Apify token to pull video data from the providers.
 
-## API
+## API Endpoints
 
-Ingest two videos:
+ingest two videos:
 
 ```http
 POST /api/videos/ingest
@@ -164,19 +161,19 @@ Content-Type: application/json
 }
 ```
 
-Stream a chat answer:
+ask a question:
 
 ```http
 POST /api/chat/stream
 Content-Type: application/json
 
 {
-  "runId": "dynamic-run-id",
-  "question": "Why did Video A get more engagement than Video B?"
+  "runId": "your-run-id",
+  "question": "Why did A do better than B?"
 }
 ```
 
-## Checks
+## Running Tests
 
 ```bash
 npm --prefix backend test
@@ -184,42 +181,68 @@ npm --prefix backend run check
 npm --prefix frontend run build
 ```
 
-or:
+or just:
 
 ```bash
 npm run test
 npm run check
 ```
 
-## Demo Notes
+## Bugs I hit and fixed
 
-Use [docs/loom-demo-script.md](docs/loom-demo-script.md) for the recording flow.
+### Gemini API 404 Error
 
-The demo should show:
+ok so i was getting this error when trying to ask questions:
+```
+Gemini request failed (404): models/gemini-1.5-flash is not found for API version v1beta
+```
 
-- two real URLs
-- dynamic ingestion
+the issue was that gemini-1.5-flash isnt supported anymore or i didnt have access to it. the fix was super simple - just updated the default model to `gemini-2-5-flash` in `backend/src/config/env.js`. also changed the default LLM_PROVIDER back to gemini instead of deepseek. then i had to fix the streaming response parser cuz the way i was extracting tokens from Gemini's SSE stream was broken.
+
+**lesson:** always check the docs for API changes. Google retiring models without warning is annoying lol.
+
+### ChatMessage NaN Error
+
+another annoying one - when i was asking questions i got:
+```
+ChatMessage validation failed: content: Path `content` is required.
+```
+
+this happened because the `answer` variable was coming back empty or undefined from the Gemini stream. i was parsing the SSE wrong. the fix was rewriting the `streamGemini` function to properly handle line-by-line parsing instead of splitting by `\n\n`. also had to fix the token extraction from the response payload.
+
+also during ingestion i was getting NaN values stored in MongoDB for metrics. turned out i wasnt cleaning the numbers properly - some provider APIs return strings instead of numbers or sometimes null. added proper `safeNumber()` utility to convert everything to actual numbers or 0 if missing.
+
+**lesson:** always validate and sanitize API responses. never trust external data lol.
+
+## Demo Stuff
+
+check [docs/loom-demo-script.md](docs/loom-demo-script.md) for how to record the demo.
+
+show off:
+
+- real URLs
+- ingest working
 - side-by-side metrics
-- engagement rate
-- transcript source/warnings
+- engagement rates
+- transcript quality warnings
 - streaming chat
 - citations
-- memory across follow-up turns
-- cache hit on repeated ingestion
-- cost/scaling explanation
+- memory working across questions
+- cache hits on repeated videos
+- the scaling/cost explanation
 
-Use [docs/submission-checklist.md](docs/submission-checklist.md) before sending the GitHub link.
+before you send it anywhere read [docs/submission-checklist.md](docs/submission-checklist.md).
 
-## Known Limitations
+## Known Issues
 
-Instagram data depends on the provider. If Apify does not return transcript text, the app uses caption text and says so.
+Instagram data is iffy - depends on what Apify gives us. if theres no transcript it uses captions instead and tells you.
 
-YouTube captions are not guaranteed. If captions are unavailable, the app falls back to title and description and records a warning.
+YouTube captions arent always available. if theyre missing we fall back to title + description and log a warning.
 
-Local embeddings are cheap but not best-in-class. They are acceptable for a no-cost demo path, but a production build should use BGE/E5, Cohere, OpenAI embeddings, or another real semantic embedding model.
+local embeddings are free but theyre not as good as real semantic models like BGE or OpenAI. fine for a free demo but production should upgrade.
 
-The rate limiter is in-memory. That is fine locally, but production should move limits to Redis or the API gateway.
+rate limiter is just in memory rn. locally its fine but for production move it to Redis or the API gateway.
 
-The cache is useful but still simple. Production should cache raw provider responses, transcript artifacts, audio transcription outputs, and embedding version metadata.
+cache works but its pretty basic. production should cache the raw provider responses, transcripts, audio files, and embedding metadata.
 
-I did not record the Loom or push to GitHub from this environment. The repo now includes the script and checklist needed to do that cleanly from the local machine.
+didnt record the loom or push to GitHub from this machine lol. but the script and checklist are in the docs folder.
