@@ -214,24 +214,7 @@ also during ingestion i was getting NaN values stored in MongoDB for metrics. tu
 
 **lesson:** always validate and sanitize API responses. never trust external data lol.
 
-## Demo Stuff
-
-check [docs/loom-demo-script.md](docs/loom-demo-script.md) for how to record the demo.
-
-show off:
-
-- real URLs
-- ingest working
-- side-by-side metrics
-- engagement rates
-- transcript quality warnings
-- streaming chat
-- citations
-- memory working across questions
-- cache hits on repeated videos
-- the scaling/cost explanation
-
-before you send it anywhere read [docs/submission-checklist.md](docs/submission-checklist.md).
+.
 
 ## Known Issues
 
