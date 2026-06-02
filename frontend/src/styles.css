@@ -67,7 +67,13 @@ button:disabled {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cache-line {
   margin-bottom: 16px;
+  color: #5f6b7a;
+  font-size: 13px;
 }
 
 input {

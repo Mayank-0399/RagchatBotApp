@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { answerQuestion } from '../services/ragService.js';
 
 const router = Router();
@@ -9,7 +11,7 @@ const chatSchema = z.object({
   question: z.string().min(1)
 });
 
-router.post('/stream', async (req, res) => {
+router.post('/stream', rateLimit({ name: 'chat', limit: env.CHAT_RATE_LIMIT_PER_MINUTE }), async (req, res) => {
   const parsed = chatSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });

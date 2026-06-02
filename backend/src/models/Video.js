@@ -26,6 +26,15 @@ const videoSchema = new mongoose.Schema(
     metrics: metricSchema,
     transcriptSource: { type: String, default: 'unknown' },
     ingestionWarnings: [String],
+    transcriptSegments: [
+      {
+        text: String,
+        startMs: Number,
+        durationMs: Number
+      }
+    ],
+    hookText: String,
+    cacheHit: { type: Boolean, default: false },
     transcript: { type: String, default: '' }
   },
   { timestamps: true }

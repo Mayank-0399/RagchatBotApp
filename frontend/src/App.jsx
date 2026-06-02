@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Send, Video, Zap } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -63,6 +63,7 @@ function App() {
   const [runId, setRunId] = useState('');
   const [videos, setVideos] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [cache, setCache] = useState(null);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const canChat = useMemo(() => runId && !busy, [runId, busy]);
@@ -80,6 +81,7 @@ function App() {
       if (!res.ok) throw new Error(data.error || 'Ingestion failed');
       setRunId(data.runId);
       setVideos(data.videos);
+      setCache(data.cache);
     } catch (error) {
       setMessages([{ role: 'assistant', content: error.message }]);
     } finally {
@@ -120,6 +122,14 @@ function App() {
             return copy;
           });
         }
+        if (event.startsWith('event: error')) {
+          const payload = JSON.parse(event.split('data:')[1].trim());
+          setMessages((items) => {
+            const copy = [...items];
+            copy[copy.length - 1] = { ...copy[copy.length - 1], content: payload.error };
+            return copy;
+          });
+        }
         if (event.startsWith('event: done')) {
           const payload = JSON.parse(event.split('data:')[1].trim());
           setMessages((items) => {
@@ -151,6 +161,11 @@ function App() {
         <input value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="YouTube video URL" />
         <input value={instagramUrl} onChange={(e) => setInstagramUrl(e.target.value)} placeholder="Instagram Reel URL" />
       </section>
+      {cache && (
+        <div className="cache-line">
+          Cache: YouTube {cache.youtube ? 'hit' : 'miss'} · Instagram {cache.instagram ? 'hit' : 'miss'}
+        </div>
+      )}
 
       <section className="workspace">
         <div className="videos">

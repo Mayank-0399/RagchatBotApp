@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { ingestPair } from '../services/ingestionService.js';
 import { Video } from '../models/Video.js';
 
@@ -10,7 +12,7 @@ const ingestSchema = z.object({
   instagramUrl: z.string().url()
 });
 
-router.post('/ingest', async (req, res) => {
+router.post('/ingest', rateLimit({ name: 'ingest', limit: env.INGEST_RATE_LIMIT_PER_MINUTE }), async (req, res) => {
   try {
     const input = ingestSchema.parse(req.body);
     const result = await ingestPair(input);
