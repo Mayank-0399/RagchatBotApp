@@ -1,6 +1,6 @@
 # Creator RAG Chatbot
 
-basically this is a MERN RAG chatbot for comparing YouTube videos with Instagram Reels. you throw two URLs at it, it grabs metadata and transcript text, figures out engagement rate, chunks up the transcript, stores it in Qdrant, and then answers questions through a chat UI with memory and citations.
+A MERN stack RAG (Retrieval-Augmented Generation) chatbot that helps creators compare YouTube videos and Instagram Reels. Extracts metadata, transcripts, and engagement metrics—then answers questions through AI-powered analysis with transparent source citations.
 
 
 ## What it does
